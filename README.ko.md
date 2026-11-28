@@ -60,11 +60,11 @@
 | | 위치 |
 | :-- | :-- |
 | CSV·JSON 파일 | 이 저장소의 `albums/`, `songs/`, `members/`, `concerts/`, `TakasakiInfo.json` |
-| 같은 파일의 CDN 주소 | `https://d1zzovwupaegwb.cloudfront.net/data/legacy/…`. 예: [`/data/legacy/TakasakiInfo.json`](https://d1zzovwupaegwb.cloudfront.net/data/legacy/TakasakiInfo.json) |
-| 엔티티 파일: 엔티티마다 JSON 파일 하나, 트랙·음원 평면 뷰, JSON Schema, 품질 지표([필드](#db-schema)) | `https://d1zzovwupaegwb.cloudfront.net/data/v1/`. 예: `releases.json`, `tracks.json`, `works.json`, `persons.json`, `quality.json`, `schema/*.json` |
-| 전문 검색이 되는 SQLite DB | [`/data/takasakiinfo.sqlite`](https://d1zzovwupaegwb.cloudfront.net/data/takasakiinfo.sqlite) |
-| 데이터 버전 | [`/data/version.json`](https://d1zzovwupaegwb.cloudfront.net/data/version.json) |
-| 조회 API | `https://d1zzovwupaegwb.cloudfront.net/api/v1/…`. 사양은 [`/api/v1/openapi.json`](https://d1zzovwupaegwb.cloudfront.net/api/v1/openapi.json) |
+| 같은 파일의 CDN 주소 | `https://takasakiinfo-api.auroracaelum.com/data/legacy/…`. 예: [`/data/legacy/TakasakiInfo.json`](https://takasakiinfo-api.auroracaelum.com/data/legacy/TakasakiInfo.json) |
+| 엔티티 파일: 엔티티마다 JSON 파일 하나, 트랙·음원 평면 뷰, JSON Schema, 품질 지표([필드](#db-schema)) | `https://takasakiinfo-api.auroracaelum.com/data/v1/`. 예: `releases.json`, `tracks.json`, `works.json`, `persons.json`, `quality.json`, `schema/*.json` |
+| 전문 검색이 되는 SQLite DB | [`/data/takasakiinfo.sqlite`](https://takasakiinfo-api.auroracaelum.com/data/takasakiinfo.sqlite) |
+| 데이터 버전 | [`/data/version.json`](https://takasakiinfo-api.auroracaelum.com/data/version.json) |
+| 조회 API | `https://takasakiinfo-api.auroracaelum.com/api/v1/…`. 사양은 [`/api/v1/openapi.json`](https://takasakiinfo-api.auroracaelum.com/api/v1/openapi.json) |
 
 ### 조회 API
 
@@ -124,7 +124,7 @@
 
 엔티티 파일에는 DB 전체가 들어 있습니다. CSV·JSON 파일에 없는 것도 있습니다: 발매물의 에디션(품번·매체), 디스크, YouTube Music 앨범, 공식 페이지와 스마트링크, 값마다의 출처.
 
-- 엔티티 종류마다 `https://d1zzovwupaegwb.cloudfront.net/data/v1/<파일>` 하나이고, 형태는 `{"schemaVersion": "1.0.0", "dbLastUpdate": "…", "count": n, "data": [ … ]}`입니다.
+- 엔티티 종류마다 `https://takasakiinfo-api.auroracaelum.com/data/v1/<파일>` 하나이고, 형태는 `{"schemaVersion": "1.0.0", "dbLastUpdate": "…", "count": n, "data": [ … ]}`입니다.
 - 엔티티끼리는 id로 가리킵니다(`"artist": "ikizuraibu"`, `"recording": "ikizulive/homerun-queen#original"`). id는 한 번 정하면 바뀌지 않습니다.
 - 날짜는 `YYYY-MM-DD`입니다. 이름과 제목은 **Names** 객체이고, 값이 없는 언어는 빠집니다.
 - **기본값**: *필수* 필드는 항상 있고, *—* 필드는 모르면 빠지며, 나머지는 저장된 값이 없을 때 표의 값이 들어갑니다.
