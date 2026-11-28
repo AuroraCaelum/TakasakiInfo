@@ -9,7 +9,7 @@
 
 **ラブライブ！シリーズの楽曲、アルバム、ストリーミングリンク、メンバーと声優を<br>日本語・ローマ字・韓国語でまとめた CSV・JSON データ**
 
-[![データ更新](https://img.shields.io/badge/%E3%83%87%E3%83%BC%E3%82%BF%E6%9B%B4%E6%96%B0-2026--11--27-e4007f?style=flat-square)](TakasakiInfo.json)
+[![データ更新](https://img.shields.io/badge/%E3%83%87%E3%83%BC%E3%82%BF%E6%9B%B4%E6%96%B0-2026--11--28-e4007f?style=flat-square)](TakasakiInfo.json)
 [![トラック](https://img.shields.io/badge/%E3%83%88%E3%83%A9%E3%83%83%E3%82%AF-4%2C619-5d9cec?style=flat-square)](#database-status)
 [![形式](https://img.shields.io/badge/%E5%BD%A2%E5%BC%8F-CSV%20%C2%B7%20JSON%20%C2%B7%20SQLite-555?style=flat-square)](#downloads-and-api)
 [![Hits](https://hits.sh/github.com/AuroraCaelum/TakasakiInfo.svg?style=flat-square&label=hits&color=79c83d)](https://hits.sh/github.com/AuroraCaelum/TakasakiInfo/)
@@ -36,18 +36,18 @@
 
 ## DB の現状
 
-トラック **4,619** 件 · アルバム **562** 枚 · 曲 **937** 曲 · 人物 **639** 人 · キャラクター **122** 人 · YouTube Music のリンクがあるトラック **86%** · 2026-11-27 時点
+トラック **4,619** 件 · アルバム **562** 枚 · 曲 **937** 曲 · 人物 **639** 人 · キャラクター **122** 人 · YouTube Music のリンクがあるトラック **86%** · 2026-11-28 時点
 
 | プロジェクト | 最新リリース | アルバム | トラック | ストリーミングリンク | ファイル |
 | :-- | :-: | --: | --: | --: | :-- |
-| **μ’s** | 2026-01-14 | 118 | 1112 | 90% | アルバム [CSV](albums/Muse/Muse.csv) · [JSON](albums/Muse/Muse.json) · 曲 [JSON](songs/Muse/Muse.json) · メンバー [CSV](members/Muse.csv) |
+| **μ’s** | 2026-01-14 | 118 | 1112 | 92% | アルバム [CSV](albums/Muse/Muse.csv) · [JSON](albums/Muse/Muse.json) · 曲 [JSON](songs/Muse/Muse.json) · メンバー [CSV](members/Muse.csv) |
 | **Aqours** | 2026-03-11 | 145 | 1466 | 91% | アルバム [CSV](albums/Aqours/Aqours.csv) · [JSON](albums/Aqours/Aqours.json) · 曲 [JSON](songs/Aqours/Aqours.json) · メンバー [CSV](members/Aqours.csv) |
 | **虹ヶ咲学園スクールアイドル同好会** | 2026-10-07 | 111 | 875 | 78% | アルバム [CSV](albums/Nijigaku/Nijigaku.csv) · [JSON](albums/Nijigaku/Nijigaku.json) · 曲 [JSON](songs/Nijigaku/Nijigaku.json) · メンバー [CSV](members/Nijigaku.csv) |
-| **Liella!** | 2026-11-18 | 75 | 606 | 54% | アルバム [CSV](albums/Liella/Liella.csv) · [JSON](albums/Liella/Liella.json) · 曲 [JSON](songs/Liella/Liella.json) · メンバー [CSV](members/Liella.csv) · ライブ [JSON](concerts/Liella/Liella.json) |
+| **Liella!** | 2026-11-18 | 75 | 606 | 55% | アルバム [CSV](albums/Liella/Liella.csv) · [JSON](albums/Liella/Liella.json) · 曲 [JSON](songs/Liella/Liella.json) · メンバー [CSV](members/Liella.csv) · ライブ [JSON](concerts/Liella/Liella.json) |
 | **蓮ノ空女学院スクールアイドルクラブ** | 2026-10-14 | 67 | 499 | 93% | アルバム [CSV](albums/Hasunosora/Hasunosora.csv) · [JSON](albums/Hasunosora/Hasunosora.json) · 曲 [JSON](songs/Hasunosora/Hasunosora.json) · メンバー [CSV](members/Hasunosora.csv) · ライブ [JSON](concerts/Hasunosora/Hasunosora.json) |
 | **スクールアイドルミュージカル** | 2024-08-21 | 4 | 82 | 56% | アルバム [CSV](albums/Musical/Musical.csv) · [JSON](albums/Musical/Musical.json) · 曲 [JSON](songs/Musical/Musical.json) · メンバー [CSV](members/Musical.csv) |
 | **イキヅライブ！ LOVELIVE! BLUEBIRD** | 2026-11-25 | 29 | 105 | 100% | アルバム [CSV](albums/Ikizulive/Ikizulive.csv) · [JSON](albums/Ikizulive/Ikizulive.json) · 曲 [JSON](songs/Ikizulive/Ikizulive.json) · メンバー [CSV](members/Ikizulive.csv) |
-| **幻日のヨハネ** | 2024-12-25 | 13 | 102 | 73% | アルバム [CSV](albums/Yohane/Yohane.csv) · [JSON](albums/Yohane/Yohane.json) · 曲 [JSON](songs/Yohane/Yohane.json) |
+| **幻日のヨハネ** | 2024-12-25 | 13 | 102 | 75% | アルバム [CSV](albums/Yohane/Yohane.csv) · [JSON](albums/Yohane/Yohane.json) · 曲 [JSON](songs/Yohane/Yohane.json) |
 
 全グループを1ファイルで: [`TakasakiInfo.json`](TakasakiInfo.json)
 
@@ -696,7 +696,7 @@
     "streaming": {
       "status": "established",
       "source": "https://music.youtube.com/browse/MPREb_bB1zD1f6Ehw",
-      "checked": "2026-10-27",
+      "checked": "2026-11-28",
       "note": "YouTube Music 앨범의 트랙과 순서·제목으로 맞춤. 재생되지 않는 링크만 바꾸고 재생되는 링크는 그대로 둠"
     }
   }
