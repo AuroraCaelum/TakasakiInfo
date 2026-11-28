@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""CDK app: three stacks wired with cross-region references (DESIGN.md §10.4, D21–D22).
+"""CDK app: four stacks wired with cross-region references (DESIGN.md §10.4, D21–D22, D76).
 
     TakasakiInfo-Waf   us-east-1       WAF web ACL (CLOUDFRONT scope must live in us-east-1)
+    TakasakiInfo-Cert  us-east-1       ACM certificate of the custom domain (CloudFront takes us-east-1 only)
     TakasakiInfo-App   ap-northeast-2  S3, Lambda + Function URL, CloudFront, deploy role, budget
     TakasakiInfo-Plan  us-east-1       flat-rate Free subscription (PricingPlanManager is us-east-1 only)
 
@@ -10,6 +11,7 @@ Context (cdk.json or -c key=value):
     alert_email               budget alert address (optional)
     github_oidc_provider_arn  existing GitHub OIDC provider ARN, if the account already has one
     deploy_branches           branches allowed to assume the deploy role
+    domain_name               custom domain of the distribution (cdk.json; empty = *.cloudfront.net only)
 """
 
 import os

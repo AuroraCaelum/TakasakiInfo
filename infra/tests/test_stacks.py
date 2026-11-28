@@ -66,6 +66,15 @@ def test_distribution_routes_and_flat_rate_constraints(templates):
     assert api["CachePolicyId"] == CACHING_DISABLED  # a cache key with Host breaks OAC
     assert api["OriginRequestPolicyId"] == ALL_VIEWER_EXCEPT_HOST
     assert api["AllowedMethods"] == ["GET", "HEAD"]
+    # no managed CORS policy (it drops the headers for browser requests): the Lambda sends its own,
+    # and a viewer-response function adds them on /data/*
+    assert all("ResponseHeadersPolicyId" not in b for b in behaviors.values())
+    (assoc,) = behaviors["/data/*"]["FunctionAssociations"]
+    assert assoc["EventType"] == "viewer-response"
+    (fn,) = _resources(app, "AWS::CloudFront::Function")
+    assert fn["Properties"]["FunctionConfig"]["Runtime"] == "cloudfront-js-2.0"
+    assert "'access-control-allow-origin'] = { value: '*' }" in fn["Properties"]["FunctionCode"]
+    assert "Aliases" not in cfg  # no domain_name in this context
     text = json.dumps(cfg)
     assert "ForwardedValues" not in text and "OriginAccessIdentity\": \"origin-access-identity" not in text
     assert all(o.get("OriginAccessControlId") for o in cfg["Origins"])
@@ -122,3 +131,18 @@ def test_without_flat_rate_there_is_no_waf():
     assert "WebACLId" not in dist["Properties"]["DistributionConfig"]
     (fn,) = [f for f in _resources(t, "AWS::Lambda::Function") if f["Properties"].get("Handler") == "handler.handler"]
     assert "ReservedConcurrentExecutions" not in fn["Properties"]
+
+
+def test_custom_domain():
+    app = cdk.App(context={"domain_name": "api.example.com", "@aws-cdk/core:defaultCrossStackReferences": "strong"})
+    s = build(app, "111111111111")
+    cert = Template.from_stack(s.cert)
+    assert s.cert.region == "us-east-1"  # CloudFront takes ACM certificates from us-east-1 only
+    cert.has_resource_properties("AWS::CertificateManager::Certificate", {
+        "DomainName": "api.example.com", "ValidationMethod": "DNS",
+    })
+    (dist,) = _resources(Template.from_stack(s.app), "AWS::CloudFront::Distribution")
+    cfg = dist["Properties"]["DistributionConfig"]
+    assert cfg["Aliases"] == ["api.example.com"]
+    assert cfg["ViewerCertificate"]["SslSupportMethod"] == "sni-only"  # dedicated IP is not in the plan
+    assert "AcmCertificateArn" in cfg["ViewerCertificate"]

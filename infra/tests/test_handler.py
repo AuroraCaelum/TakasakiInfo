@@ -148,3 +148,27 @@ def test_a_release_older_than_the_api(handler, monkeypatch, tmp_path):
                                                 "data/takasakiinfo.sqlite": path.read_bytes()}))
     res = handler.handler(_event("/api/v1/works/muse/snow-halation"), None)
     assert res["statusCode"] == 503 and json.loads(res["body"])["error"] == "no_data"
+
+
+def test_every_response_allows_any_origin(handler, monkeypatch, tmp_path):
+    """CloudFront's managed CORS policy is not on /api/*: the Lambda sends the headers on every path."""
+    _live(handler, monkeypatch, tmp_path)
+    ok = handler.handler(_event("/api/v1/projects/liella"), None)
+    responses = {
+        "200": ok,
+        "304": handler.handler(_event("/api/v1/projects/liella", headers={"If-None-Match": ok["headers"]["ETag"]}), None),
+        "gzip": handler.handler(_event("/api/v1/projects/liella", headers={"Accept-Encoding": "gzip"}), None),
+        "400": handler.handler(_event("/api/v1/projects", query="colour=red"), None),
+        "404": handler.handler(_event("/api/v1/nope"), None),
+        "405": handler.handler(_event("/api/v1/health", "POST"), None),
+        "health": handler.handler(_event("/api/v1/health"), None),
+        "openapi": handler.handler(_event("/api/v1/openapi.json"), None),
+    }
+    monkeypatch.setattr(handler, "_s3", FakeS3({}))
+    handler._state["con"] = None
+    responses["503"] = handler.handler(_event("/api/v1/works"), None)
+    assert responses["304"]["statusCode"] == 304 and responses["503"]["statusCode"] == 503
+    for name, res in responses.items():
+        assert res["headers"]["Access-Control-Allow-Origin"] == "*", name
+        assert res["headers"]["Access-Control-Expose-Headers"] == "ETag", name
+        assert res["headers"]["X-Content-Type-Options"] == "nosniff", name

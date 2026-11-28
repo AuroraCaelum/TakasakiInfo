@@ -4,6 +4,10 @@ The queries are in ``api.py``. This module keeps the SQLite release in ``/tmp``:
 ``data/version.json`` at most every ``VERSION_TTL`` seconds and downloads the database again when the
 release changed. ``GET /api/v1/health`` reads the version every time (the deploy smoke test uses it) and
 ``GET /api/v1/openapi.json`` serves the document ``takasaki build`` writes next to this file.
+
+Every response carries the CORS headers itself (``HEADERS``). The CloudFront managed CORS policy drops
+``Access-Control-Allow-Origin`` when a request has a header outside its (empty) allow list, and browsers
+send ``Priority`` with every fetch, so the API does not rely on it.
 """
 
 import base64
@@ -26,6 +30,9 @@ VERSION_TTL = 300
 DB_DIR = "/tmp"
 CACHE = "public, max-age=300"
 OPENAPI = Path(__file__).with_name("openapi.json")
+# on every response. CORS: public read-only data without credentials, so any origin may read it (§10.4)
+HEADERS = {"Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "ETag",
+        "X-Content-Type-Options": "nosniff"}
 _s3 = boto3.client("s3")
 _state: dict = {"con": None, "version": None, "checked": 0.0}
 
@@ -94,6 +101,12 @@ def _finish(res: dict, event: dict) -> dict:
 
 
 def handler(event: dict, context: object) -> dict:
+    res = _route(event)
+    res["headers"] = {**HEADERS, **res.get("headers", {})}
+    return res
+
+
+def _route(event: dict) -> dict:
     http = event.get("requestContext", {}).get("http", {})
     method = http.get("method", "GET")
     path = event.get("rawPath", "/")

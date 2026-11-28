@@ -6,19 +6,21 @@ TakasakiInfo 인프라 (AWS CDK, Python). 설계는 [../automation/docs/DESIGN.m
 
 ```
 사용자 → CloudFront (Flat-rate Free 플랜, WAF)
-           ├─ /          → S3 site/   (연결 맵 사이트, 지금은 안내 페이지)
-           ├─ /data/*    → S3 data/   (레거시 파일, version.json …)
-           └─ /api/*     → Lambda Function URL (AuthType AWS_IAM)
+         takasakiinfo-api.auroracaelum.com 또는 *.cloudfront.net
+           ├─ /          → S3 site/   (안내 페이지)
+           ├─ /data/*    → S3 data/   (레거시 파일, version.json …). CORS 헤더는 CloudFront Function이 붙인다
+           └─ /api/*     → Lambda Function URL (AuthType AWS_IAM). CORS 헤더는 Lambda가 붙인다
 S3와 Function URL은 OAC로 CloudFront 경유 요청만 받는다.
 ```
 
 | 스택 | 리전 | 내용 |
 | --- | --- | --- |
 | `TakasakiInfo-Waf` | us-east-1 | WAF 웹 ACL (CloudFront용 WAF는 us-east-1에만 만들 수 있음). 규칙 4개 |
+| `TakasakiInfo-Cert` | us-east-1 | 커스텀 도메인(`cdk.json`의 `domain_name`)의 ACM 인증서 (CloudFront는 us-east-1 인증서만 받음) |
 | `TakasakiInfo-App` | ap-northeast-2 | S3 버킷, API Lambda + Function URL, CloudFront 배포, GitHub OIDC 공급자와 배포 역할, 예산 알림 |
 | `TakasakiInfo-Plan` | us-east-1 | CloudFront Flat-rate **Free** 플랜 가입 (가입 API가 us-east-1에만 있음) |
 
-세 스택은 CDK의 리전 간 참조로 연결된다. 배포 순서는 Waf → App → Plan이고, CDK가 알아서 지킨다.
+네 스택은 CDK의 리전 간 참조로 연결된다. 배포 순서는 Waf·Cert → App → Plan이고, CDK가 알아서 지킨다. `-c domain_name=`으로 비우면 Cert 스택 없이 `*.cloudfront.net` 주소만 쓴다.
 
 GitHub Actions가 쓰는 OIDC 공급자와 배포 역할(`takasakiinfo-github-deploy`)도 App 스택이 만든다. 콘솔에서 따로 만들 것은 없다.
 
@@ -94,7 +96,21 @@ npx aws-cdk@2 deploy --all \
   npx aws-cdk@2 destroy TakasakiInfo-Plan TakasakiInfo-Waf -c account=<ACCOUNT>
   ```
 
-끝나면 `TakasakiInfo-App`의 Outputs가 출력된다. 5단계에서 쓴다.
+끝나면 `TakasakiInfo-App`의 Outputs가 출력된다. 5단계에서 쓴다. 도메인 DNS는 아래 "커스텀 도메인"대로 넣는다.
+
+### 커스텀 도메인 (Cloudflare DNS)
+
+`auroracaelum.com`의 DNS는 Cloudflare에 있어서 레코드 두 개를 손으로 넣는다. 둘 다 **프록시를 끈다(DNS only, 회색 구름)**. 프록시를 켜면 인증서 검증과 CloudFront 연결이 모두 안 된다.
+
+1. **인증서 검증**: `deploy`가 `TakasakiInfo-Cert`에서 멈춰 기다리는 동안, 다른 터미널에서 검증 레코드를 본다.
+   ```sh
+   aws acm list-certificates --region us-east-1 --query 'CertificateSummaryList[?DomainName==`takasakiinfo-api.auroracaelum.com`].CertificateArn'
+   aws acm describe-certificate --region us-east-1 --certificate-arn <위 ARN> \
+     --query 'Certificate.DomainValidationOptions[0].ResourceRecord'
+   ```
+   Cloudflare에 CNAME을 넣는다. 나온 `Name`은 Cloudflare의 Name에, `Value`는 Target에 넣는다. Name에 전체 이름을 붙여 넣어도 Cloudflare가 `.auroracaelum.com`을 떼어 보여 준다. 몇 분 안에 인증서가 발급되고 배포가 이어진다. 이 레코드는 인증서 자동 갱신에 쓰이므로 지우지 않는다.
+   - 곧바로 `Certificate validation failed with status: FAILED`가 나면 CAA 문제다. `dig +short CAA <도메인>`을 도메인과 상위 이름마다 돌려 본다. 처음 나오는 CAA에 `amazon.com`이 없으면 ACM은 발급하지 못한다. 그래서 GitHub Pages를 가리키는 `takasakiinfo.auroracaelum.com`의 하위 도메인은 쓰지 않는다.
+2. **도메인 연결**: 배포가 끝나면 `takasakiinfo-api` CNAME을 `BaseUrl`의 호스트(`dxxxx.cloudfront.net`)로 넣는다.
 
 ### 5. GitHub 저장소 설정
 
@@ -120,7 +136,14 @@ npx aws-cdk@2 deploy --all \
 
 - **시험 업로드 (공개 데이터는 안 바뀜)**: GitHub → Actions → `deploy` → Run workflow → 브랜치 `dev/automation`. S3에 `releases/<커밋>/`만 생긴다.
 - **실제 배포**: `dev/automation`을 PR로 `main`에 병합하면 `deploy`가 자동으로 업로드 → 공개 → 무효화 → 스모크 테스트까지 한다. 실패하면 직전 릴리스로 되돌린다.
-- 브라우저로 확인: `<BaseUrl>/`, `<BaseUrl>/data/version.json`, `<BaseUrl>/data/legacy/TakasakiInfo.json`, `<BaseUrl>/api/v1/health`, `<BaseUrl>/api/v1/search?q=snow`
+- 브라우저로 확인: `<BaseUrl>/`, `<BaseUrl>/data/version.json`, `<BaseUrl>/data/legacy/TakasakiInfo.json`, `<BaseUrl>/api/v1/health`, `<BaseUrl>/api/v1/search?q=snow`. `<DomainUrl>`로도 같다.
+- CORS 확인: 브라우저 요청처럼 `Priority` 헤더를 같이 보내도 `access-control-allow-origin: *`가 와야 한다. curl에 `Origin`만 보내면 CloudFront의 관리형 CORS 정책으로도 통과하므로, 이 헤더 없이는 제대로 확인되지 않는다.
+  ```sh
+  for p in /api/v1/health /data/version.json; do
+    curl -s -D - -o /dev/null -H 'Origin: https://example.com' -H 'Priority: u=1, i' "<DomainUrl>$p" | grep -i '^access-control-allow-origin'
+  done
+  ```
+  브라우저 콘솔(아무 사이트)에서 `await fetch("<DomainUrl>/api/v1/health").then(r => r.json())`도 된다.
 - 우회 차단 확인: S3 버킷 주소와 Lambda Function URL을 직접 열면 403이 나와야 한다.
 
 ### 7. 정리
@@ -145,7 +168,7 @@ API 코드(`lambda/api/`)는 인프라 쪽이라 데이터 배포로는 바뀌�
 
 ## 비용
 
-- CloudFront: Flat-rate Free, $0. WAF도 포함. 월 요청 100만·전송 100GB가 기준 사용량이고 초과 요금은 없다
+- CloudFront: Flat-rate Free, $0. WAF와 CloudFront Functions(`/data/*`의 CORS)도 포함. 월 요청 100만·전송 100GB가 기준 사용량이고 초과 요금은 없다
 - Lambda: 상시 무료 범위(월 요청 100만 건) 안. CloudFront 캐시 덕에 호출이 적다. 예약 동시성 5로 상한
 - S3: 수 MB. 플랜의 S3 크레딧(5GB)으로 상쇄
 - CloudWatch Logs(Lambda 로그, 30일 보관)와 CDK 부트스트랩 버킷: 사실상 0

@@ -3,8 +3,14 @@
 Routing (3 cache behaviors, managed policies only, so it fits the flat-rate Free plan):
 
     /          → S3 site/   (connection-map site, §10.7)
-    /data/*    → S3 data/   (legacy files, v1 JSON, SQLite, graph.json, version.json)
-    /api/*     → Lambda Function URL (read-only queries)
+    /data/*    → S3 data/   (legacy files, v1 JSON, SQLite, graph.json, version.json; CORS from a function)
+    /api/*     → Lambda Function URL (read-only queries; the Lambda sends its own CORS headers)
+
+No managed CORS response headers policy: it drops Access-Control-Allow-Origin whenever the request has
+a header outside its empty allow list, and browsers send Priority on every fetch (D76).
+
+The distribution answers on its *.cloudfront.net address and, when ``domain_name`` is given, on that
+custom domain too (D76).
 
 The bucket is private and the Function URL uses AWS_IAM auth; both accept only
 requests signed by this distribution through origin access control (OAC).
@@ -14,6 +20,7 @@ from pathlib import Path
 
 from aws_cdk import CfnOutput, Duration, RemovalPolicy, Stack
 from aws_cdk import aws_budgets as budgets
+from aws_cdk import aws_certificatemanager as acm
 from aws_cdk import aws_cloudfront as cloudfront
 from aws_cdk import aws_cloudfront_origins as origins
 from aws_cdk import aws_iam as iam
@@ -23,6 +30,14 @@ from aws_cdk import aws_s3 as s3
 from constructs import Construct
 
 LAMBDA_DIR = Path(__file__).resolve().parent.parent / "lambda"
+# viewer response of /data/*: S3 cannot add CORS headers itself (D76)
+DATA_CORS_FUNCTION = """function handler(event) {
+  var headers = event.response.headers;
+  headers['access-control-allow-origin'] = { value: '*' };
+  headers['access-control-expose-headers'] = { value: 'ETag' };
+  return event.response;
+}
+"""
 GITHUB_OIDC_URL = "https://token.actions.githubusercontent.com"
 
 
@@ -39,6 +54,8 @@ class AppStack(Stack):
         alert_email: str | None,
         budget_usd: float,
         api_reserved_concurrency: int | None,
+        domain_name: str | None = None,
+        certificate_arn: str | None = None,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -85,10 +102,24 @@ class AppStack(Stack):
             cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
             compress=True,
         )
+        data_cors = cloudfront.Function(
+            self,
+            "DataCors",
+            comment="TakasakiInfo /data/*: CORS headers on every response",
+            code=cloudfront.FunctionCode.from_inline(DATA_CORS_FUNCTION),
+            runtime=cloudfront.FunctionRuntime.JS_2_0,
+        )
+        domain = {}
+        if domain_name:
+            domain = dict(
+                domain_names=[domain_name],
+                certificate=acm.Certificate.from_certificate_arn(self, "DomainCertificate", certificate_arn),
+            )
         dist = cloudfront.Distribution(
             self,
             "Cdn",
             comment="TakasakiInfo",
+            **domain,
             web_acl_id=web_acl_arn,
             http_version=cloudfront.HttpVersion.HTTP2_AND_3,
             default_root_object="index.html",
@@ -96,7 +127,9 @@ class AppStack(Stack):
             additional_behaviors={
                 "/data/*": cloudfront.BehaviorOptions(
                     origin=data_origin,
-                    response_headers_policy=cloudfront.ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS,
+                    function_associations=[cloudfront.FunctionAssociation(
+                        function=data_cors, event_type=cloudfront.FunctionEventType.VIEWER_RESPONSE,
+                    )],
                     **static,
                 ),
                 "/api/*": cloudfront.BehaviorOptions(
@@ -108,7 +141,7 @@ class AppStack(Stack):
                     cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
                     # never forward the viewer Host header to the Function URL
                     origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-                    response_headers_policy=cloudfront.ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS,
+                    # CORS headers come from the Lambda itself (handler.HEADERS)
                     allowed_methods=cloudfront.AllowedMethods.ALLOW_GET_HEAD,
                     compress=True,
                 ),
@@ -192,5 +225,8 @@ class AppStack(Stack):
         CfnOutput(self, "BucketName", value=bucket.bucket_name)
         CfnOutput(self, "DistributionId", value=dist.distribution_id)
         CfnOutput(self, "BaseUrl", value=f"https://{dist.distribution_domain_name}")
+        if domain_name:
+            # the DNS record: CNAME domain_name → the distribution's domain (DNS only, not proxied)
+            CfnOutput(self, "DomainUrl", value=f"https://{domain_name}")
         CfnOutput(self, "DeployRoleArn", value=role.role_arn)
         CfnOutput(self, "ApiFunctionName", value=fn.function_name)
