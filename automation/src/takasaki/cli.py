@@ -169,7 +169,7 @@ def cmd_ytm_match(args: argparse.Namespace) -> int:
         slug = rel.id.replace("/", "-")
         if not ok:
             reviews.append(rel.id)
-            print(f"review  {rel.id}: " + "; ".join(f"{mt.edition or '-'}: {mt.reason}" for mt in matches if not mt.chosen))
+            print(f"review  {rel.id}: " + "; ".join(f"{mt.edition or '-'}: {mt.reason}" for mt in matches if not mt.albums))
             if args.apply:
                 _write_review(review / f"YTM-{slug}.yaml", review_doc(rel, matches))
             continue
@@ -178,7 +178,7 @@ def cmd_ytm_match(args: argparse.Namespace) -> int:
             print(f"absent  {rel.id}: not on YouTube Music, nothing stored")
             continue
         if not args.apply:
-            print(f"match   {rel.id}: " + "; ".join(f"{mt.edition or '-'} → {mt.chosen.title}" if mt.chosen
+            print(f"match   {rel.id}: " + "; ".join(f"{mt.edition or '-'} → {' + '.join(c.title for c in mt.albums)}" if mt.albums
                                                 else f"{mt.edition or '-'}: no own album ({mt.reason})" for mt in matches))
             continue
         out = apply_matches(client, rel, matches, today)
