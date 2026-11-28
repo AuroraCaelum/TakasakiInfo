@@ -12,6 +12,7 @@ def _names(ja: str) -> m.Names:
 class FakeClient:
     def __init__(self, albums: dict[str, dict], search: dict[str, list[str]] | None = None, dead: set[str] = frozenset()):
         self.albums, self.search, self.dead = albums, search or {}, dead
+        self.songs: dict[str, list[str]] = {}  # song search → the albums its songs sit on
 
     def album(self, browse_id: str) -> dict:
         return self.albums[browse_id]
@@ -21,6 +22,9 @@ class FakeClient:
 
     def artist_albums(self, names: m.Names) -> list[dict]:
         return []
+
+    def search_song_albums(self, query: str) -> list[dict]:
+        return [{"browse_id": b, "title": self.albums[b]["title"]} for b in self.songs.get(query, [])]
 
     def status(self, video_id: str) -> str:
         return "UNPLAYABLE" if video_id in self.dead else "OK"
@@ -149,3 +153,59 @@ def test_album_labelled_for_another_edition_is_refused_even_alone():
     client = FakeClient({"MPREb_l": _album("曲A / 曲B【Liella!盤】", ("曲A", "lA"), ("曲B", "lB"))})
     matches, ok = plan_release(client, ds, ds.releases["p/r"])
     assert not ok and matches[0].chosen is None
+
+
+def test_an_edition_album_only_a_song_search_finds():
+    """Album search returns one edition's album; the other edition's comes from searching its songs."""
+    eds = [m.Edition(id="e1", label=m.Names(ja="A盤")), m.Edition(id="e2", label=m.Names(ja="B盤"))]
+    ds = _ds(editions=eds)
+    client = FakeClient({"MPREb_A": _album("曲A / 曲B【A盤】", ("曲A", "a1"), ("曲B", "b1")),
+                         "MPREb_B": _album("曲A / 曲B【B盤】", ("曲A", "a2"), ("曲B", "b2")),
+                         "MPREb_X": _album("別の曲", ("曲A", "x"))}, search={})
+    client.search_albums = lambda query: [{"browse_id": "MPREb_A"}]  # album search never returns the B盤 album
+    client.songs = {"曲A 曲A / 曲B": ["MPREb_B", "MPREb_X"]}
+    matches, ok = plan_release(client, ds, ds.releases["p/r"])
+    assert ok
+    chosen = {em.edition: em.chosen.browse_id for em in matches if em.chosen}
+    assert chosen == {"e1": "MPREb_A", "e2": "MPREb_B"}
+
+
+def test_a_song_search_album_another_release_has_is_not_this_one():
+    """A live CD's song turns up on its studio single, which another release already has: still absent."""
+    ds = _ds()
+    ds.releases["p/s"] = m.Release(id="p/s", title=_names("曲A"), projects=["p"], release_date=None,
+                                   discs=[m.Disc(tracks=[m.Track(no=1, recording="p/a#original")])],
+                                   streaming=[m.Streaming(browse_id="MPREb_S", tracks={"1-1": "s1"})])
+    client = FakeClient({"MPREb_S": _album("曲A", ("曲A", "s1"))}, search={})
+    client.search_albums = lambda query: []
+    client.songs = {"曲A 曲A / 曲B": ["MPREb_S"]}
+    matches, ok = plan_release(client, ds, ds.releases["p/r"])
+    assert ok and [em.reason for em in matches] == ["absent"]
+
+
+def test_a_box_set_matches_one_album_per_disc():
+    """No album has the whole box; each disc is an album of its own (Complete BEST BOX Chapter.01–…)."""
+    ds = _ds()
+    rel = ds.releases["p/r"]
+    rel.discs = [m.Disc(tracks=[m.Track(no=1, recording="p/a#original")]),
+                 m.Disc(disc=2, tracks=[m.Track(no=1, recording="p/b#original")])]
+    client = FakeClient({"MPREb_1": _album("BOX Chapter.01", ("曲A", "a1")),
+                         "MPREb_2": _album("BOX Chapter.02", ("曲B", "b1"))})
+    matches, ok = plan_release(client, ds, rel)
+    assert ok and [c.browse_id for c in matches[0].albums] == ["MPREb_1", "MPREb_2"]
+    apply_matches(client, rel, matches, "2026-01-01")
+    assert [(s.browse_id, s.tracks) for s in rel.streaming] == [("MPREb_1", {"1-1": "a1"}), ("MPREb_2", {"2-1": "b1"})]
+
+
+def test_a_box_set_disc_album_another_release_has_stays_that_release_s():
+    ds = _ds()
+    rel = ds.releases["p/r"]
+    rel.discs = [m.Disc(tracks=[m.Track(no=1, recording="p/a#original")]),
+                 m.Disc(disc=2, tracks=[m.Track(no=1, recording="p/b#original")])]
+    ds.releases["p/s"] = m.Release(id="p/s", title=_names("曲A"), projects=["p"], release_date=None,
+                                   discs=[m.Disc(tracks=[m.Track(no=1, recording="p/a#original")])],
+                                   streaming=[m.Streaming(browse_id="MPREb_1", tracks={"1-1": "a1"})])
+    client = FakeClient({"MPREb_1": _album("BOX Chapter.01", ("曲A", "a1")),
+                         "MPREb_2": _album("BOX Chapter.02", ("曲B", "b1"))})
+    matches, ok = plan_release(client, ds, rel)
+    assert not ok and matches[0].albums == []

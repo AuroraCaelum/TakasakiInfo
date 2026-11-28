@@ -15,6 +15,12 @@ discs:
       - {no: 2, recording: liella/seishun-hoppers#original}
       - {no: 3, recording: liella/let-s-be-one#off-vocal}
       - {no: 4, recording: liella/seishun-hoppers#off-vocal}
+streaming:
+  - editions: [e1]
+    browse_id: MPREb_5jYkuJyxtIo
+    tracks:
+      1-1: jlWC1MWZLdg
+      1-2: oNMxRvrou1g
 links:
   official: https://www.lovelive-anime.jp/yuigaoka/music/cd38.php
 legacy:
@@ -30,3 +36,8 @@ evidence:
     status: official
     source: https://www.lovelive-anime.jp/yuigaoka/music/cd38.php
     checked: 2026-10-20
+  streaming:
+    status: established
+    source: https://music.youtube.com/browse/MPREb_5jYkuJyxtIo
+    checked: 2026-11-28
+    note: YouTube Music 앨범의 트랙과 순서·제목으로 맞춤. 재생되지 않는 링크만 바꾸고 재생되는 링크는 그대로 둠

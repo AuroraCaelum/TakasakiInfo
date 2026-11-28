@@ -105,6 +105,15 @@ class Client:
 
         return self._cached("search", query, fetch)
 
+    def search_song_albums(self, query: str) -> list[dict[str, Any]]:
+        """The albums the songs a search finds sit on. Album search misses many edition albums
+        (【DOLLCHESTRA盤】, 【上原歩夢盤】) that a song search reaches."""
+        def fetch() -> list[dict[str, Any]]:
+            return [{"browse_id": r["album"]["id"], "title": r["album"].get("name")}
+                    for r in self.search_yt.search(query, filter="songs", limit=20) if (r.get("album") or {}).get("id")]
+
+        return self._cached("songs", query, fetch)
+
     def artist_albums(self, names: m.Names) -> list[dict[str, Any]]:
         """Albums and singles on the artist's channel (§7.2 ①), found by searching the rom name."""
         query = names.rom or names.ja or ""
@@ -217,6 +226,11 @@ class EditionMatch:
     candidates: list[Candidate] = field(default_factory=list)
     chosen: Candidate | None = None
     reason: str = ""
+    parts: list[Candidate] = field(default_factory=list)  # one album per disc (a box set YouTube Music splits)
+
+    @property
+    def albums(self) -> list[Candidate]:
+        return [self.chosen] if self.chosen else self.parts
 
 
 def _queries(ds: Dataset, rel: m.Release, edition: str | None) -> list[str]:
@@ -284,6 +298,19 @@ def match_edition(client: Client, ds: Dataset, rel: m.Release, edition: str | No
             browse_ids.append(s.browse_id)
     for q in _queries(ds, rel, edition):
         browse_ids += [r["browse_id"] for r in client.search_albums(q)[:6]]
+    # albums the release's songs sit on, named like one of them (the search gives English titles too);
+    # one another release has already is that release's (a live CD's song found on its studio single)
+    held = {s.browse_id for r in ds.releases.values() if r.id != rel.id for s in r.streaming if s.browse_id}
+    keys ={_key(x)[:6] for x in (rel.title.ja, rel.title.rom) if x for x in re.split(r"\s*[/／]\s*", x)} - {""}
+    singer = next((n.ja for n in _performer_names(ds, rel) if n.ja), "")
+    for _, _, t in rows[:4]:
+        work, rec = ds.recording(t.recording)
+        if rec.kind != "vocal":
+            continue
+        keys |= {_key(work.title.rom or "")[:6]} - {""}
+        for q in dict.fromkeys(x for x in (f"{work.title.ja} {singer}".strip(), f"{work.title.ja} {rel.title.ja}") if x):
+            browse_ids += [a["browse_id"] for a in client.search_song_albums(q)
+                           if a["browse_id"] not in held and any(k in _key(a.get("title") or "") for k in keys)]
     year = rel.release_date.year if rel.release_date else None
     for names in _performer_names(ds, rel):
         browse_ids += [a["browse_id"] for a in client.artist_albums(names)
@@ -299,7 +326,8 @@ def match_edition(client: Client, ds: Dataset, rel: m.Release, edition: str | No
     mine = _label(rel, edition)
     complete = [c for c in em.candidates if c.complete and all(_key(lab) == mine for lab in _EDITION_LABEL.findall(c.title))]
     if not complete:
-        em.reason = "no album has all of its tracks in this release"
+        em.parts = _match_discs(client, ds, rel, edition)
+        em.reason = "" if em.parts else "no album has all of its tracks in this release"
         return em
     if _label(rel, edition):
         labelled = [c for c in complete if _label(rel, edition) in _key(c.title)]
@@ -321,6 +349,23 @@ def match_edition(client: Client, ds: Dataset, rel: m.Release, edition: str | No
     else:
         em.reason = f"{len(top)} albums match equally"
     return em
+
+
+def _match_discs(client: Client, ds: Dataset, rel: m.Release, edition: str | None) -> list[Candidate]:
+    """A box set YouTube Music has as one album per disc (Complete BEST BOX Chapter.01–12): every disc
+    of the edition has its own album, or none counts. A disc album another release has already (the
+    Memorial Box Solo Live! CDs, each also sold alone) is that release's: the box keeps its fallback."""
+    discs = [d for d in rel.discs if d.editions == "all" or edition in d.editions]
+    if len(discs) < 2:
+        return []
+    held = {s.browse_id for r in ds.releases.values() if r.id != rel.id for s in r.streaming if s.browse_id}
+    parts = []
+    for d in discs:
+        mt = match_edition(client, ds, rel.model_copy(update={"discs": [d]}), edition)
+        if mt.chosen is None or mt.chosen.browse_id in held:
+            return []
+        parts.append(mt.chosen)
+    return parts if len({p.browse_id for p in parts}) == len(parts) else []
 
 
 # --- applying -------------------------------------------------------------------
@@ -359,21 +404,22 @@ def plan_release(client: Client, ds: Dataset, rel: m.Release, claimed: dict[str,
     claimed = {} if claimed is None else claimed
     matches = [match_edition(client, ds, rel, ed) for ed in edition_ids(rel)]
     for mt in matches:
-        if mt.chosen and (owner := album_owner(ds, rel, mt.chosen.browse_id, claimed)):
-            mt.chosen, mt.reason = None, f"reissue of {owner}"
+        owner = next((o for c in mt.albums if (o := album_owner(ds, rel, c.browse_id, claimed))), None)
+        if owner:
+            mt.chosen, mt.parts, mt.reason = None, [], f"reissue of {owner}"
     for mt in matches:
-        if mt.chosen or not mt.reason.startswith("no album"):
+        if mt.albums or not mt.reason.startswith("no album"):
             continue
         mine = [t.recording for _, _, t in edition_tracks(rel, mt.edition)]
-        if any(o.chosen and [t.recording for _, _, t in edition_tracks(rel, o.edition)] == mine for o in matches if o is not mt):
+        if any(o.albums and [t.recording for _, _, t in edition_tracks(rel, o.edition)] == mine for o in matches if o is not mt):
             mt.reason = "sibling"  # no album for this edition; another edition with the same tracks has one
-    if not rel.streaming and all(not mt.chosen and max((c.matched for c in mt.candidates), default=0) == 0 for mt in matches):
+    if not rel.streaming and all(not mt.albums and max((c.matched for c in mt.candidates), default=0) == 0 for mt in matches):
         for mt in matches:
             mt.reason = "absent"  # not on YouTube Music and nothing stored: nothing to do
     for mt in matches:
-        if mt.chosen:
-            claimed.setdefault(mt.chosen.browse_id, rel.id)
-    return matches, all(mt.chosen or mt.reason in ("sibling", "absent") or mt.reason.startswith("reissue of") for mt in matches)
+        for c in mt.albums:
+            claimed.setdefault(c.browse_id, rel.id)
+    return matches, all(mt.albums or mt.reason in ("sibling", "absent") or mt.reason.startswith("reissue of") for mt in matches)
 
 
 def apply_matches(client: Client | None, rel: m.Release, matches: list[EditionMatch], checked: str) -> Outcome:
@@ -385,9 +431,8 @@ def apply_matches(client: Client | None, rel: m.Release, matches: list[EditionMa
         out.applied = False
         return out
     for mt in matches:
-        if mt.chosen is None:  # "sibling": no own ids
-            continue
-        by_album.setdefault(mt.chosen.browse_id, (mt.chosen, []))[1].append(mt.edition)
+        for cand in mt.albums:  # none: "sibling", no own ids
+            by_album.setdefault(cand.browse_id, (cand, []))[1].append(mt.edition)
     old = {(ed, k): v for s in rel.streaming for ed in (s.editions or [None]) for k, v in s.tracks.items()}
     entries = []
     for cand, eds in by_album.values():

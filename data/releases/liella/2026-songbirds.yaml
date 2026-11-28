@@ -19,6 +19,14 @@ discs:
       - {no: 6, recording: liella/target-01#off-vocal}
       - {no: 7, recording: liella/gimme-gimme-nonstop#off-vocal}
       - {no: 8, recording: liella/senro-no-saki-mo-kyou-no-sora#off-vocal}
+streaming:
+  - editions: [e1]
+    browse_id: MPREb_UmbhgfzVjRe
+    tracks:
+      1-1: kNoW7ZfUiGc
+      1-2: VW8WGUUdnGQ
+      1-3: OYKqR0_Yh5s
+      1-4: 0CrYE_ZoN2w
 links:
   official: https://www.lovelive-anime.jp/yuigaoka/music/detail.php?p=01_6569
 legacy:
@@ -34,3 +42,8 @@ evidence:
     status: official
     source: https://www.lovelive-anime.jp/yuigaoka/music/detail.php?p=01_6569
     checked: 2026-11-18
+  streaming:
+    status: established
+    source: https://music.youtube.com/browse/MPREb_UmbhgfzVjRe
+    checked: 2026-11-28
+    note: YouTube Music 앨범의 트랙과 순서·제목으로 맞춤. 재생되지 않는 링크만 바꾸고 재생되는 링크는 그대로 둠

@@ -134,7 +134,10 @@ def test_birthdays_and_random(api, con):
     assert error(api, con, "birthdays", "date=02-30").code == "bad_parameter"
     assert error(api, con, "birthdays", "date=01-01&month=1").code == "bad_parameter"
     picks, _ = call(api, con, "random", "project=aqours&mood=upbeat&count=3")
-    assert len(picks) == 3 and all(w["project"] == "aqours" and w["kind"] == "song" for w in picks)
+    # the project filter counts series songs (project lovelive) for every project that sings them (D74)
+    aqours = {e for (e,) in con.execute("SELECT entity FROM entity_project WHERE project = 'aqours'")}
+    assert len(picks) == 3 and all(f"work:{w['id']}" in aqours and w["kind"] == "song" for w in picks)
+    assert any(e.startswith("work:lovelive/") for e in aqours)
     assert error(api, con, "random", "count=11").code == "bad_parameter"
 
 
