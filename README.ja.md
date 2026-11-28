@@ -60,11 +60,11 @@
 | | 場所 |
 | :-- | :-- |
 | CSV・JSON ファイル | このリポジトリの `albums/`、`songs/`、`members/`、`concerts/`、`TakasakiInfo.json` |
-| 同じファイルの CDN | `https://d1zzovwupaegwb.cloudfront.net/data/legacy/…`。例: [`/data/legacy/TakasakiInfo.json`](https://d1zzovwupaegwb.cloudfront.net/data/legacy/TakasakiInfo.json) |
-| エンティティファイル: エンティティごとの JSON ファイル、トラック・音源のフラットなビュー、JSON Schema、品質指標（[フィールド](#db-schema)） | `https://d1zzovwupaegwb.cloudfront.net/data/v1/`。例: `releases.json`、`tracks.json`、`works.json`、`persons.json`、`quality.json`、`schema/*.json` |
-| 全文検索ができる SQLite DB | [`/data/takasakiinfo.sqlite`](https://d1zzovwupaegwb.cloudfront.net/data/takasakiinfo.sqlite) |
-| データのバージョン | [`/data/version.json`](https://d1zzovwupaegwb.cloudfront.net/data/version.json) |
-| 検索 API | `https://d1zzovwupaegwb.cloudfront.net/api/v1/…`。仕様は [`/api/v1/openapi.json`](https://d1zzovwupaegwb.cloudfront.net/api/v1/openapi.json) |
+| 同じファイルの CDN | `https://takasakiinfo-api.auroracaelum.com/data/legacy/…`。例: [`/data/legacy/TakasakiInfo.json`](https://takasakiinfo-api.auroracaelum.com/data/legacy/TakasakiInfo.json) |
+| エンティティファイル: エンティティごとの JSON ファイル、トラック・音源のフラットなビュー、JSON Schema、品質指標（[フィールド](#db-schema)） | `https://takasakiinfo-api.auroracaelum.com/data/v1/`。例: `releases.json`、`tracks.json`、`works.json`、`persons.json`、`quality.json`、`schema/*.json` |
+| 全文検索ができる SQLite DB | [`/data/takasakiinfo.sqlite`](https://takasakiinfo-api.auroracaelum.com/data/takasakiinfo.sqlite) |
+| データのバージョン | [`/data/version.json`](https://takasakiinfo-api.auroracaelum.com/data/version.json) |
+| 検索 API | `https://takasakiinfo-api.auroracaelum.com/api/v1/…`。仕様は [`/api/v1/openapi.json`](https://takasakiinfo-api.auroracaelum.com/api/v1/openapi.json) |
 
 ### 検索 API
 
@@ -124,7 +124,7 @@
 
 エンティティファイルには DB 全体が入っています。CSV・JSON ファイルにないものもあります: リリースの形態（品番・メディア）、ディスク、YouTube Music のアルバム、公式ページとスマートリンク、値ごとの出典。
 
-- エンティティの種類ごとに `https://d1zzovwupaegwb.cloudfront.net/data/v1/<ファイル>` が1つで、形は `{"schemaVersion": "1.0.0", "dbLastUpdate": "…", "count": n, "data": [ … ]}` です。
+- エンティティの種類ごとに `https://takasakiinfo-api.auroracaelum.com/data/v1/<ファイル>` が1つで、形は `{"schemaVersion": "1.0.0", "dbLastUpdate": "…", "count": n, "data": [ … ]}` です。
 - エンティティ同士は id で参照します（`"artist": "ikizuraibu"`、`"recording": "ikizulive/homerun-queen#original"`）。id は一度決めたら変わりません。
 - 日付は `YYYY-MM-DD` です。名前とタイトルは **Names** オブジェクトで、値のない言語は省きます。
 - **既定値**: *必須* のフィールドは常にあり、*—* のフィールドは不明なら省き、それ以外は値が保存されていないとき表の値が入ります。

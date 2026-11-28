@@ -86,7 +86,7 @@ MOOD_RULES_TEXT = {
     "ja": {"upbeat": "`bpm` 140以上", "slow": "`bpm` 100未満", "bright": "長調", "wistful": "短調"},
 }
 REPO = "https://github.com/AuroraCaelum/TakasakiInfo"
-CDN = "https://d1zzovwupaegwb.cloudfront.net"  # the public endpoint until a custom domain (D19)
+CDN = "https://takasakiinfo-api.auroracaelum.com"  # the distribution's custom domain (D76); *.cloudfront.net still works
 RIGHTS_HOLDERS = ["SUNRISE", "Bandai Namco Filmworks Inc.", "Lantis", "Bushiroad"]
 
 

@@ -60,11 +60,11 @@ Every group in one file: [`TakasakiInfo.json`](TakasakiInfo.json)
 | | Where |
 | :-- | :-- |
 | CSV and JSON files | this repository: `albums/`, `songs/`, `members/`, `concerts/`, `TakasakiInfo.json` |
-| The same files over a CDN | `https://d1zzovwupaegwb.cloudfront.net/data/legacy/…`, e.g. [`/data/legacy/TakasakiInfo.json`](https://d1zzovwupaegwb.cloudfront.net/data/legacy/TakasakiInfo.json) |
-| Entity files: one JSON file per entity, flat track and recording views, JSON Schema, quality metrics ([fields](#db-schema)) | `https://d1zzovwupaegwb.cloudfront.net/data/v1/`, e.g. `releases.json`, `tracks.json`, `works.json`, `persons.json`, `quality.json`, `schema/*.json` |
-| SQLite database with full-text search | [`/data/takasakiinfo.sqlite`](https://d1zzovwupaegwb.cloudfront.net/data/takasakiinfo.sqlite) |
-| Data version | [`/data/version.json`](https://d1zzovwupaegwb.cloudfront.net/data/version.json) |
-| Query API | `https://d1zzovwupaegwb.cloudfront.net/api/v1/…`, described in [`/api/v1/openapi.json`](https://d1zzovwupaegwb.cloudfront.net/api/v1/openapi.json) |
+| The same files over a CDN | `https://takasakiinfo-api.auroracaelum.com/data/legacy/…`, e.g. [`/data/legacy/TakasakiInfo.json`](https://takasakiinfo-api.auroracaelum.com/data/legacy/TakasakiInfo.json) |
+| Entity files: one JSON file per entity, flat track and recording views, JSON Schema, quality metrics ([fields](#db-schema)) | `https://takasakiinfo-api.auroracaelum.com/data/v1/`, e.g. `releases.json`, `tracks.json`, `works.json`, `persons.json`, `quality.json`, `schema/*.json` |
+| SQLite database with full-text search | [`/data/takasakiinfo.sqlite`](https://takasakiinfo-api.auroracaelum.com/data/takasakiinfo.sqlite) |
+| Data version | [`/data/version.json`](https://takasakiinfo-api.auroracaelum.com/data/version.json) |
+| Query API | `https://takasakiinfo-api.auroracaelum.com/api/v1/…`, described in [`/api/v1/openapi.json`](https://takasakiinfo-api.auroracaelum.com/api/v1/openapi.json) |
 
 ### Query API
 
@@ -124,7 +124,7 @@ Read-only and free to use. Every response is `{"data": …, "meta": {…}}`, wit
 
 The entity files hold the whole database, with what the CSV and JSON files leave out: each release's editions with catalog numbers and media, its discs, YouTube Music albums, official page and smart link, and the source of every value.
 
-- One file per entity type at `https://d1zzovwupaegwb.cloudfront.net/data/v1/<file>`, each as `{"schemaVersion": "1.0.0", "dbLastUpdate": "…", "count": n, "data": [ … ]}`.
+- One file per entity type at `https://takasakiinfo-api.auroracaelum.com/data/v1/<file>`, each as `{"schemaVersion": "1.0.0", "dbLastUpdate": "…", "count": n, "data": [ … ]}`.
 - Entities refer to each other by id (`"artist": "ikizuraibu"`, `"recording": "ikizulive/homerun-queen#original"`). An id does not change once made.
 - Dates are `YYYY-MM-DD`. Names and titles are **Names** objects; a language without a value is left out.
 - **Default**: *required* fields are always there, fields marked *—* are left out when not known, and the others hold the value shown when nothing is stored.

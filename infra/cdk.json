@@ -20,6 +20,7 @@
     "budget_usd": 1,
     "waf_rate_limit": 1000,
     "api_reserved_concurrency": 5,
+    "domain_name": "takasakiinfo-api.auroracaelum.com",
     "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
     "@aws-cdk/core:checkSecretUsage": true,
     "@aws-cdk/aws-iam:minimizePolicies": true,

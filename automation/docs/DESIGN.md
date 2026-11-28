@@ -1253,8 +1253,8 @@ flowchart LR
 | 경로 | 원본 | 캐시 정책 (관리형) | 비고 |
 | --- | --- | --- | --- |
 | `/` (기본) | S3 `site/` (원본 경로 `/site`) | `CachingOptimized` | 연결 맵 사이트 (10.7절). 원본 경로 덕에 `releases/`는 CloudFront로 접근할 수 없다 |
-| `/data/*` | S3 `data/` | `CachingOptimized` | 레거시 파일(`/data/legacy/…`), v1 JSON(`/data/v1/…`), SQLite, `graph.json`, `version.json` |
-| `/api/*` | Lambda Function URL | `CachingDisabled` | 원본 요청 정책 `AllViewerExceptHostHeader`. 엣지 캐시 없음(아래 캐시, 결정 D24) |
+| `/data/*` | S3 `data/` | `CachingOptimized` | 레거시 파일(`/data/legacy/…`), v1 JSON(`/data/v1/…`), SQLite, `graph.json`, `version.json`. CORS는 viewer-response CloudFront Function이 붙임(결정 D76) |
+| `/api/*` | Lambda Function URL | `CachingDisabled` | 원본 요청 정책 `AllViewerExceptHostHeader`. 엣지 캐시 없음(아래 캐시, 결정 D24). 응답 헤더 정책 없음(CORS는 Lambda가 붙임, 결정 D76) |
 
 - **정적인 것은 S3에서 바로 서빙하고, Lambda는 질의만 처리한다.** 호출 수가 줄고, Lambda 동기 응답 크기 한도(6MB)에도 걸리지 않는다.
 - **S3 OAC**: 버킷은 완전 비공개(퍼블릭 액세스 차단)로 둔다. 버킷 정책은 `cloudfront.amazonaws.com`에 `s3:GetObject`를 허용하되, `AWS:SourceArn`을 이 배포로 제한한다.
@@ -1270,8 +1270,17 @@ flowchart LR
   - 그래서 Lambda 응답의 `Cache-Control`은 브라우저 캐시에만 쓰인다. 브라우저 캐시는 배포 때 무효화할 수 없으므로 짧게 둔다(예: `max-age=300`).
   - 무작위 응답은 `Cache-Control: no-store`로 캐시하지 않는다.
   - Lambda 호출이 부담될 만큼 트래픽이 늘면 Business 플랜이나 종량제로 옮기고, 쿼리 문자열만 캐시 키에 넣는 사용자 정의 캐시 정책을 쓴다.
-- **같은 도메인**: 연결 맵 사이트와 API가 같은 배포에 있어서, 사이트에서 API를 부를 때 CORS 설정이 필요 없다. 외부에서 데이터를 쓰는 사람을 위해 `/data/*`와 `/api/*`에는 관리형 CORS 응답 헤더 정책을 건다.
-- **도메인**: 커스텀 도메인은 쓰지 않는다. `*.cloudfront.net` 기본 주소를 쓴다(결정 D19).
+- **CORS** (결정 D76)
+  - 공개 읽기 전용 데이터이고 쿠키나 인증이 없으므로 모든 출처에 `Access-Control-Allow-Origin: *`를 준다. `*`는 인증 정보를 실은 요청에는 쓰이지 않으므로 방문자의 쿠키가 다른 사이트에 넘어가지 않는다.
+  - `/api/*`는 Lambda가 모든 응답(오류, 304 포함)에 CORS 헤더를 직접 붙인다. `ETag`도 `Access-Control-Expose-Headers`로 연다.
+  - 관리형 CORS 응답 헤더 정책(`SimpleCORS`)은 허용 헤더 목록이 비어 있다. 요청에 목록 밖의 헤더(`Priority`, `Cache-Control` 등)가 있으면 `Access-Control-Allow-Origin`을 붙이지 않는다. 최신 브라우저는 모든 fetch에 `Priority`를 보내므로, 이 정책으로는 브라우저에서 API를 부를 수 없었다. 관리형 CORS 정책은 모두 허용 헤더가 비어 있고, 사용자 정의 응답 헤더 정책은 Free 플랜에서 쓸 수 없다.
+  - `/data/*`는 S3가 CORS 헤더를 붙일 수 없으므로 viewer-response CloudFront Function이 `Access-Control-Allow-Origin: *`와 `Access-Control-Expose-Headers: ETag`를 붙인다. CloudFront Functions는 Flat-rate Free 플랜에 포함된다("Serverless edge compute"). 종량제로 바꾸어도 월 200만 건까지 무료다.
+  - 쓰기 API, 쿠키 인증, 사용자별 데이터는 이 경로에 두지 않는다. Origin을 그대로 돌려주면서 `Access-Control-Allow-Credentials: true`를 붙이는 방식은 쓰지 않는다.
+- **도메인** (결정 D76)
+  - 배포에 `takasakiinfo-api.auroracaelum.com`을 대체 도메인 이름으로 붙인다. `*.cloudfront.net` 주소도 계속 쓸 수 있다.
+  - `takasakiinfo.auroracaelum.com`의 하위 도메인(`api.takasakiinfo…`)은 쓰지 않는다. 그 이름은 GitHub Pages를 가리키는 CNAME이라 CAA 조회가 GitHub의 CAA(Let's Encrypt, Sectigo, DigiCert만 허용)로 이어져 ACM 발급이 실패한다.
+  - 연결 맵 사이트(`takasakiinfo.auroracaelum.com`)는 GitHub Pages에 그대로 둔다. 같은 도메인으로 합치면 사이트의 `/data/…`와 이 배포의 `/data/*`가 겹치고, 데이터 배포가 `site/`를 릴리스와 맞추면서 사이트 파일을 지운다.
+  - 인증서는 us-east-1의 ACM 인증서다(CloudFront는 us-east-1 인증서만 받는다). DNS가 Cloudflare에 있으므로 검증 CNAME과 도메인 CNAME은 손으로 넣는다. 두 레코드 모두 프록시를 끈다(DNS only).
 - **비용 안전장치**: Lambda 예약 동시성(예: 5)으로 동시 실행에 상한을 두고, AWS Budgets 알림을 건다.
 - **인프라 정의는 저장소에 둔다(`infra/`).** 인프라 변경은 사람이 로컬에서 배포하고, Actions는 데이터 배포만 한다. 기존 Lambda 코드는 가져오지 않고 새로 작성한다.
 - **CloudFront 요금제**: Flat-rate **Free** 플랜(결정 D21). 가입에 필요한 WAF 웹 ACL(규칙 4개: IP별 요청 제한 + AWS 관리형 규칙 3개, Free 한도 5개)을 함께 만든다. 가입할 수 없는 계정이면 WAF 없이 종량제로 배포한다(`-c flat_rate=false`). 플랜 밖의 WAF는 월 약 $8가 들기 때문이다.
@@ -1280,10 +1289,11 @@ flowchart LR
 | 스택 | 리전 | 내용 | 이유 |
 | --- | --- | --- | --- |
 | `TakasakiInfo-Waf` | us-east-1 | WAF 웹 ACL | CloudFront용 WAF는 us-east-1에만 만들 수 있다 |
+| `TakasakiInfo-Cert` | us-east-1 | 커스텀 도메인의 ACM 인증서 (D76) | CloudFront는 us-east-1 인증서만 받는다 |
 | `TakasakiInfo-App` | ap-northeast-2 | S3, Lambda + Function URL, CloudFront, GitHub 배포 역할, 예산 알림 | 데이터와 연산은 사용자와 가까운 서울 |
 | `TakasakiInfo-Plan` | us-east-1 | Flat-rate Free 가입 (`AWS::PricingPlanManager::Subscription`) | 가입 API가 us-east-1에만 있다. 웹 ACL → 배포 → 가입 순서가 필요하다 |
 
-  - 세 스택은 CDK 리전 간 참조로 값을 주고받고, 배포 순서(Waf → App → Plan)도 CDK가 지킨다.
+  - 네 스택은 CDK 리전 간 참조로 값을 주고받고, 배포 순서(Waf·Cert → App → Plan)도 CDK가 지킨다.
   - 배포 방법은 `infra/README.md`.
 - **기존 리소스**: 기존 API Gateway, 기존 Lambda, 기존 S3 객체는 새 API 공개를 기다리지 않고 삭제한다(결정 D20·D69).
 
@@ -1623,7 +1633,7 @@ TakasakiInfo/
 | D16 | —         | 2026-10-16 | DB 구조 개편, API 고도화, 정보 간 인터랙티브 연결 맵을 설계 범위에 포함 | 10.5~10.7절, 14절 |
 | D17 | —         | 2026-10-17 | 기존 API는 사용자가 없으므로 이행 기간 없이 교체한다. 엔드포인트·응답 형식 호환 의무 없음. 저장소 레거시 파일은 계속 생성 | 1.3절, 10.4절, 10.6절, 14절 |
 | D18 | —         | 2026-10-17 | 진입점은 CloudFront 하나, API Gateway 없음. S3와 Lambda Function URL은 OAC로 CloudFront 경유 요청만 받는다. 정적은 S3, 질의는 Lambda. OAC 요건 준수, Host 헤더 미전달, 배포 때 무효화하는 캐시, 단일 배포 | 10.4절 |
-| D19 | —         | 2026-10-17 | 커스텀 도메인은 당분간 쓰지 않는다(`*.cloudfront.net`) | 10.4절 |
+| D19 | —         | 2026-10-17 | 커스텀 도메인은 당분간 쓰지 않는다(`*.cloudfront.net`). D76으로 바뀜 | 10.4절 |
 | D20 | —         | 2026-10-17 | 기존 API Gateway·Lambda·S3 객체는 새 API 공개 직후 삭제 | 10.4절 |
 | D21 | Q13       | 2026-10-17 | CloudFront 요금제는 Flat-rate Free. 가입에 필요한 WAF 웹 ACL을 함께 관리 | 10.4절 |
 | D22 | Q14       | 2026-10-17 | IaC는 AWS CDK(Python). Lambda와 S3는 서울(ap-northeast-2), WAF와 요금제 가입은 us-east-1. 스택 3개를 리전 간 참조로 연결 | 10.4절, `infra/` |
@@ -1680,6 +1690,7 @@ TakasakiInfo/
 | D73 | —         | 2026-11-28 | 스플릿 싱글의 링크는 곡을 부른 그룹의 판 것으로 한다(사용자 지적: 「not ALONE not HITORI」의 세 곡이 모두 Liella!盤 영상에 붙어 있었음). (1) Aqours盤에 「not ALONE not HITORI」(`xAs6ONUhcgk`), 虹ヶ咲盤에 「ミラクル STAY TUNE！」(`-iw598h5NhQ`)의 자기 판 영상을 넣는다(사용자 제공, YouTube 공식 Topic 영상). (2) 대표 링크(D2)를 고를 때 발매일이 같으면 곡의 프로젝트가 든 발매물을 먼저 고른다. 이전에는 발매물 id 순서라 같은 날 나온 그룹별 판 중 알파벳이 앞선 판이 골라졌다. 바뀐 레거시 행은 스플릿 싱글 4행뿐이다. 두 판의 나머지 트랙은 세션을 새로 만든 뒤 어댑터로 맞췄다(D74) | 10.1절, build_legacy.py |
 | D74 | —         | 2026-11-28 | 프로젝트를 넘나드는 합동곡의 자리(사용자 결정). 조사(공식 CD 페이지, 2022년 이후 공식 음악 뉴스 513건, Fandom 교차 확인): 스튜디오 합동곡은 「LIVE with a smile!」(그룹 전체), 「異次元★♥BIGBANG」·「Bring the LOVE！」(작품마다 대표 멤버. BIGBANG은 아이마스 3명 포함), AiScReam의 「愛♡スクリ～ム！」·「ICE LIMIT」·「NEXT CARD」(크로스 유닛. NEXT CARD에는 Aqours가 없음) 6곡이다. (1) 시리즈 프로젝트 `lovelive`(ラブライブ！シリーズ / Love Live! Series / 러브 라이브! 시리즈)를 두고 6곡과 AiScReam 라디오 트랙, 그 발매물 5장, 이차원 페스 LIVE CD, 15주년 트리뷰트 앨범을 옮긴다. id도 `lovelive/…`로 바뀐다(id를 바꾸지 않는 원칙의 예외, 사용자 결정). 니지가사키 CD 페이지에 실렸다는 이유로 `nijigasaki`에 두던 것을 바꾼다. (2) 시리즈 곡은 SQLite `entity_project`와 API의 `project` 필터에서 그 곡이 실린 발매물의 모든 프로젝트에 속한다. AiScReam 아티스트의 프로젝트에는 예전 멤버의 Aqours가 남아 있어 가창자로 계산하지 않는다. 다른 작품 곡을 부른 커버는 원래 프로젝트에 둔다. (3) 레거시 category는 모두 `Others`(D6·D45). 「LIVE with a smile!」만 그룹 파일마다 그룹 category였던 것을 바꾼다. (4) 그룹별 판: 조사한 시리즈 발매 중 그룹마다 품번과 재킷이 다른 판은 스플릿 싱글 「not ALONE not HITORI / ミラクル STAY TUNE！ / Shooting Voice!!」뿐이다(Aqours盤 LACM-24200, 虹ヶ咲盤 LACM-24201, Liella!盤 LACM-24202. YouTube Music 앨범도 판마다 있음). 다른 합동곡 CD는 한 판이고, BIGBANG 이벤트 한정판은 그룹별 판이 아니다. 그룹별 발매물 3장을 `lovelive/2021-not-alone-not-hitori` 하나의 에디션 3개로 합치고, 세 그룹 어댑터는 이 페이지를 건너뛴다. YouTube Music 어댑터로 세 판의 앨범과 6트랙을 모두 맞췄다. 그룹·멤버별 판이 있는 다른 발매물(니지가사키 멤버별 판 싱글 4장, 하스노소라 「Holiday∞Holiday / Tragic Drops」)은 YouTube Music에 한 판의 앨범만 있고, 요하네 A/B盤 싱글 4장은 판에 맞는 앨범이 없다. (5) 공식 사이트 어댑터: 여러 프로젝트가 나오는 페이지(`Spec.cross`)의 새 곡과 새 발매물은 `lovelive/…`로 만들고, 곡을 찾을 때 시리즈 곡도 본다. 캐시로 모든 어댑터를 다시 돌려 확인 날짜 외에 차이가 없음을 확인했다 | 4.1절, 10.1절, importer.py, build_sqlite.py, api.py |
 | D75 | —         | 2026-11-28 | 판별 앨범 전수 확인(사용자 지적: 하스노소라처럼 유닛·멤버별 판이 있는 발매물에 '앨범 없음'으로 남은 판이 많을 것). 원인: YouTube Music 앨범 검색이 판별 앨범(【DOLLCHESTRA盤】, 【上原歩夢盤】 등)을 돌려주지 않아, 어댑터가 다른 판과 같은 앨범을 쓴다(sibling)고 판정했다. (1) 어댑터(`ytmusic.match_edition`)가 곡 검색으로 찾은 곡이 실린 앨범도 후보로 본다. 앨범 이름이 발매물 제목이나 수록곡 제목과 겹치는 것만 본다(`Client.search_song_albums`, 캐시 `songs`). (2) 다시 맞춘 판: 하스노소라 「Holiday∞Holiday / Tragic Drops」 DOLLCHESTRA盤, 니지가사키 「Dream with You…」 上原歩夢盤·優木せつ菜盤, 「サイコーハート…」 エマ・ヴェルデ盤·天王寺璃奈盤, 「Butterfly…」 近江彼方盤, 「Eutopia…」 三船栞子盤·ミア・テイラー盤. 판마다 자기 앨범과 트랙 영상이 있다. 「Butterfly…」 朝香果林盤은 곡 검색으로도 앨범이 나오지 않는다. (3) CD 전체 앨범 없이 곡별 디지털 싱글로만 나온 것: 요하네 「Be as one!!!」(빠져 있던 디지털 싱글을 더함), 니지가사키 「New Year’s March！」(새 디지털 싱글. ラジオ体操第一은 배신되지 않음). 레거시에는 넣지 않고 CD 수록곡의 메인 URL 출처로 둔다(요하네 선례). 이키즈라이브 「集まれユニットソング」도 곡별 싱글뿐이다. (4) 어댑터가 찾지 못했던 Liella! 「Let's be ONE」·「Songbirds」의 앨범(Off Vocal 없음)을 연결하고, 니지가사키 미니앨범 2장의 특장판 6개씩에도 같은 앨범을 단다. 하스노소라는 이제 자기 영상이 없는 트랙이 없다. (5) 이어서 전체 발매물 503장을 다시 맞췄다(evidence `streaming.checked` 갱신). 곡 검색이 더 찾은 앨범: Liella! 「Hoshizora Monologue」 디지털 싱글(BD 특전곡의 링크가 생김). 곡 검색으로 찾은 앨범이 이미 다른 발매물의 것이면 후보에서 뺀다(라이브 CD의 곡이 스튜디오 싱글에 걸리던 「異次元フェス」 라이브 CD 오탐). (6) 발매물 전체에 맞는 앨범이 없고 디스크가 둘 이상이면 디스크마다 앨범을 맞춘다(`_match_discs`, `EditionMatch.parts`). 모든 디스크에 자기 앨범이 있을 때만 쓰고, 디스크 앨범을 다른 발매물이 이미 가지면 쓰지 않는다(Memorial Box I·II·III의 Solo Live! CD는 단품 발매물의 앨범). μ's 「Complete BEST BOX」가 Chapter.01~12 앨범 12장(116곡)으로 연결되어, 유닛 앨범·특전 CD에만 있던 μ's 곡 24곡에 링크가 생겼다(ENDLESS PARADE 등). 남은 검토 34장은 전과 같다(싱글 CD가 앨범으로 배신되지 않음, 사운드트랙·박스의 일부 디스크만 배신 등). 다시 만들어진 검토 항목은 지웠다 | 7.2절, ytmusic.py |
+| D76 | —         | 2026-11-28 | API 도메인과 CORS(사용자 결정). (1) 브라우저에서 `/api/*`·`/data/*`를 cross-origin으로 부르면 `Access-Control-Allow-Origin`이 빠졌다. 관리형 `SimpleCORS` 정책은 허용 헤더 목록이 비어 있어, 요청에 `Priority`(최신 Chrome·Safari가 모든 fetch에 붙임)·`Cache-Control` 같은 헤더가 있으면 CORS 헤더를 붙이지 않는다. curl로는 재현되지 않아 놓쳤다. (2) `/api/*`는 응답 헤더 정책을 빼고 Lambda가 모든 응답에 `Access-Control-Allow-Origin: *`, `Access-Control-Expose-Headers: ETag`, `X-Content-Type-Options: nosniff`를 붙인다. 공개 읽기 전용이고 인증이 없으므로 `*`가 맞다. `/data/*`는 관리형 정책을 빼고 viewer-response CloudFront Function이 같은 CORS 헤더를 붙인다(사용자 정의 응답 헤더 정책은 Free 플랜 밖, CloudFront Functions는 플랜 안). (3) 배포에 `takasakiinfo-api.auroracaelum.com`을 붙인다(D19를 바꿈). 처음 정한 `api.takasakiinfo.auroracaelum.com`은 상위 이름이 GitHub Pages CNAME이라 GitHub의 CAA에 걸려 ACM 발급이 실패했다(CAA_ERROR). 연결 맵 사이트와 같은 도메인으로 합치는 안은 사이트의 `/data/…` 경로 충돌, 데이터 배포의 `site/` 정리, 하위 경로 index 처리 때문에 버렸다. 인증서는 us-east-1 ACM, DNS 검증(Cloudflare에 손으로 추가). (4) README, `openapi.json`의 `servers`, 연결 맵 사이트의 API 주소를 새 도메인으로 바꾼다. `*.cloudfront.net` 주소도 계속 동작한다 | 10.4절, `infra/` |
 
 ### 16.2 결정 필요 사항
 

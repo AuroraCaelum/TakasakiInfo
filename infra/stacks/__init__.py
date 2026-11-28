@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import aws_cdk as cdk
 
 from .app import AppStack
+from .cert import CertStack
 from .plan import PlanStack
 from .waf import WafStack
 
@@ -14,6 +15,7 @@ class Stacks:
     waf: WafStack | None
     app: AppStack
     plan: PlanStack | None
+    cert: CertStack | None = None
 
 
 def _flag(value: object, default: bool) -> bool:
@@ -34,6 +36,12 @@ def build(app: cdk.App, account: str) -> Stacks:
                  rate_limit=int(ctx("waf_rate_limit") or 1000))
         if flat_rate else None
     )
+    # custom domain of the distribution (D76); -c domain_name= turns it off
+    domain_name = ctx("domain_name") or None
+    cert = (
+        CertStack(app, "TakasakiInfo-Cert", env=edge, cross_region_references=True, domain_name=domain_name)
+        if domain_name else None
+    )
     reserved = int(ctx("api_reserved_concurrency") if ctx("api_reserved_concurrency") is not None else 5)
     main = AppStack(
         app,
@@ -47,14 +55,16 @@ def build(app: cdk.App, account: str) -> Stacks:
         alert_email=ctx("alert_email") or None,
         budget_usd=float(ctx("budget_usd") or 1),
         api_reserved_concurrency=reserved or None,  # 0 = no reservation (accounts with a low quota)
+        domain_name=domain_name,
+        certificate_arn=cert.certificate_arn if cert else None,
     )
-    # the plan needs both ARNs; references order the deploys: Waf → App → Plan
+    # the plan needs both ARNs; references order the deploys: Waf, Cert → App → Plan
     plan = (
         PlanStack(app, "TakasakiInfo-Plan", env=edge, cross_region_references=True,
                   distribution_arn=main.distribution_arn, web_acl_arn=waf.web_acl_arn)
         if waf else None
     )
-    for stack in (waf, main, plan):
+    for stack in (waf, cert, main, plan):
         if stack:
             cdk.Tags.of(stack).add("project", "takasakiinfo")
-    return Stacks(waf, main, plan)
+    return Stacks(waf, main, plan, cert)
