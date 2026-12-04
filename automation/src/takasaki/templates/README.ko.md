@@ -14,6 +14,9 @@
 [![형식]({{BADGE_FORMATS}})](#downloads-and-api)
 [![Hits](https://hits.sh/github.com/AuroraCaelum/TakasakiInfo.svg?style=flat-square&label=hits&color=79c83d)](https://hits.sh/github.com/AuroraCaelum/TakasakiInfo/)
 
+**[DB 둘러보기 →](https://takasakiinfo.auroracaelum.com/)** 곡, 인물, 발매물의 관계를 맵으로 조회<br>
+**[API 명세(Swagger) →](https://takasakiinfo.auroracaelum.com/api)** 조회 API의 모든 엔드포인트
+
 [English](README.md) · **한국어** · [日本語](README.ja.md)
 
 </div>
@@ -55,7 +58,7 @@
 | 엔티티 파일: 엔티티마다 JSON 파일 하나, 트랙·음원 평면 뷰, JSON Schema, 품질 지표([필드](#db-schema)) | `{{CDN}}/data/v1/`. 예: `releases.json`, `tracks.json`, `works.json`, `persons.json`, `quality.json`, `schema/*.json` |
 | 전문 검색이 되는 SQLite DB | [`/data/takasakiinfo.sqlite`]({{CDN}}/data/takasakiinfo.sqlite) |
 | 데이터 버전 | [`/data/version.json`]({{CDN}}/data/version.json) |
-| 조회 API | `{{CDN}}/api/v1/…`. 사양은 [`/api/v1/openapi.json`]({{CDN}}/api/v1/openapi.json) |
+| 조회 API | `{{CDN}}/api/v1/…`. 사양은 [`/api/v1/openapi.json`]({{CDN}}/api/v1/openapi.json). [Swagger](https://takasakiinfo.auroracaelum.com/api)에서 바로 볼 수 있습니다. |
 
 ### 조회 API
 

@@ -14,6 +14,9 @@
 [![Formats]({{BADGE_FORMATS}})](#downloads-and-api)
 [![Hits](https://hits.sh/github.com/AuroraCaelum/TakasakiInfo.svg?style=flat-square&label=hits&color=79c83d)](https://hits.sh/github.com/AuroraCaelum/TakasakiInfo/)
 
+**[Explore the database →](https://takasakiinfo.auroracaelum.com/)** songs, people and releases as a relation map<br>
+**[API reference (Swagger) →](https://takasakiinfo.auroracaelum.com/api)** every endpoint of the query API
+
 **English** · [한국어](README.ko.md) · [日本語](README.ja.md)
 
 </div>
@@ -55,7 +58,7 @@ Every group in one file: [`TakasakiInfo.json`](TakasakiInfo.json)
 | Entity files: one JSON file per entity, flat track and recording views, JSON Schema, quality metrics ([fields](#db-schema)) | `{{CDN}}/data/v1/`, e.g. `releases.json`, `tracks.json`, `works.json`, `persons.json`, `quality.json`, `schema/*.json` |
 | SQLite database with full-text search | [`/data/takasakiinfo.sqlite`]({{CDN}}/data/takasakiinfo.sqlite) |
 | Data version | [`/data/version.json`]({{CDN}}/data/version.json) |
-| Query API | `{{CDN}}/api/v1/…`, described in [`/api/v1/openapi.json`]({{CDN}}/api/v1/openapi.json) |
+| Query API | `{{CDN}}/api/v1/…`, described in [`/api/v1/openapi.json`]({{CDN}}/api/v1/openapi.json), browsable in [Swagger](https://takasakiinfo.auroracaelum.com/api) |
 
 ### Query API
 

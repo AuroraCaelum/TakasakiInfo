@@ -14,6 +14,9 @@
 [![形式](https://img.shields.io/badge/%E5%BD%A2%E5%BC%8F-CSV%20%C2%B7%20JSON%20%C2%B7%20SQLite-555?style=flat-square)](#downloads-and-api)
 [![Hits](https://hits.sh/github.com/AuroraCaelum/TakasakiInfo.svg?style=flat-square&label=hits&color=79c83d)](https://hits.sh/github.com/AuroraCaelum/TakasakiInfo/)
 
+**[DBを見る →](https://takasakiinfo.auroracaelum.com/)** 曲、人物、リリースの関係をマップで検索<br>
+**[API仕様（Swagger） →](https://takasakiinfo.auroracaelum.com/api)** 検索APIのすべてのエンドポイント
+
 [English](README.md) · [한국어](README.ko.md) · **日本語**
 
 </div>
@@ -64,7 +67,7 @@
 | エンティティファイル: エンティティごとの JSON ファイル、トラック・音源のフラットなビュー、JSON Schema、品質指標（[フィールド](#db-schema)） | `https://takasakiinfo-api.auroracaelum.com/data/v1/`。例: `releases.json`、`tracks.json`、`works.json`、`persons.json`、`quality.json`、`schema/*.json` |
 | 全文検索ができる SQLite DB | [`/data/takasakiinfo.sqlite`](https://takasakiinfo-api.auroracaelum.com/data/takasakiinfo.sqlite) |
 | データのバージョン | [`/data/version.json`](https://takasakiinfo-api.auroracaelum.com/data/version.json) |
-| 検索 API | `https://takasakiinfo-api.auroracaelum.com/api/v1/…`。仕様は [`/api/v1/openapi.json`](https://takasakiinfo-api.auroracaelum.com/api/v1/openapi.json) |
+| 検索 API | `https://takasakiinfo-api.auroracaelum.com/api/v1/…`。仕様は [`/api/v1/openapi.json`](https://takasakiinfo-api.auroracaelum.com/api/v1/openapi.json)。[Swagger](https://takasakiinfo.auroracaelum.com/api) で閲覧できます。 |
 
 ### 検索 API
 
