@@ -913,6 +913,13 @@
 
 틀린 정보나 빠진 정보를 발견하면 [이슈](https://github.com/AuroraCaelum/TakasakiInfo/issues)로 알려 주세요.
 
+## 라이선스
+
+- **데이터**: [CC BY 4.0](LICENSE-DATA). `data/`, CSV·JSON 파일(`albums/`, `songs/`, `members/`, `concerts/`, `TakasakiInfo.json`), 그리고 이걸로 만든 내려받기 파일과 API에 적용됩니다. TakasakiInfo와 이 저장소 링크를 밝히면 복사, 수정, 재배포를 자유롭게 할 수 있고 상업적으로 써도 됩니다.
+  - 표기 예: `Data: TakasakiInfo (https://github.com/AuroraCaelum/TakasakiInfo), CC BY 4.0`
+- **코드**: [MIT](LICENSE). `automation/`, `infra/`, `tools/`에 적용됩니다.
+- 라이선스는 이 프로젝트가 만든 것에만 적용됩니다. 데이터의 선택과 구성, 한국어 번역, 설명(note), 코드가 그 대상입니다. 곡, 가사, 캐릭터, 이름, 로고에 대한 권리는 주지 않습니다. 그 권리는 아래 권리자에게 있습니다.
+
 ## Disclaimer
 
 노래, 가사를 포함한 모든 자료의 권리는

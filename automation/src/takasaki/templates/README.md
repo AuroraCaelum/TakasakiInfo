@@ -218,6 +218,13 @@ The entity files hold the whole database, with what the CSV and JSON files leave
 
 Found a mistake or something missing? Please open an [issue]({{REPO}}/issues).
 
+## License
+
+- **Data**: [CC BY 4.0](LICENSE-DATA). This covers `data/`, the CSV and JSON files (`albums/`, `songs/`, `members/`, `concerts/`, `TakasakiInfo.json`), and the downloads and API built from them. You may copy, change and share it, commercially too, as long as you credit TakasakiInfo with a link to this repository.
+  - Example: `Data: TakasakiInfo (https://github.com/AuroraCaelum/TakasakiInfo), CC BY 4.0`
+- **Code**: [MIT](LICENSE). This covers `automation/`, `infra/` and `tools/`.
+- These licenses cover only what this project made: the selection and arrangement of the data, the Korean translations, the notes and the code. They give no rights to the songs, lyrics, characters, names or logos, which belong to the rights holders below.
+
 ## Disclaimer
 
 All rights to the material, including songs and lyrics, belong to
