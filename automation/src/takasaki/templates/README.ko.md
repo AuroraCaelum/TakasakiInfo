@@ -14,6 +14,9 @@
 [![형식]({{BADGE_FORMATS}})](#downloads-and-api)
 [![Hits](https://hits.sh/github.com/AuroraCaelum/TakasakiInfo.svg?style=flat-square&label=hits&color=79c83d)](https://hits.sh/github.com/AuroraCaelum/TakasakiInfo/)
 
+**[DB 둘러보기 →](https://takasakiinfo.auroracaelum.com/)** 곡, 인물, 발매물의 관계를 맵으로 조회<br>
+**[API 명세(Swagger) →](https://takasakiinfo.auroracaelum.com/api)** 조회 API의 모든 엔드포인트
+
 [English](README.md) · **한국어** · [日本語](README.ja.md)
 
 </div>
@@ -55,7 +58,7 @@
 | 엔티티 파일: 엔티티마다 JSON 파일 하나, 트랙·음원 평면 뷰, JSON Schema, 품질 지표([필드](#db-schema)) | `{{CDN}}/data/v1/`. 예: `releases.json`, `tracks.json`, `works.json`, `persons.json`, `quality.json`, `schema/*.json` |
 | 전문 검색이 되는 SQLite DB | [`/data/takasakiinfo.sqlite`]({{CDN}}/data/takasakiinfo.sqlite) |
 | 데이터 버전 | [`/data/version.json`]({{CDN}}/data/version.json) |
-| 조회 API | `{{CDN}}/api/v1/…`. 사양은 [`/api/v1/openapi.json`]({{CDN}}/api/v1/openapi.json) |
+| 조회 API | `{{CDN}}/api/v1/…`. 사양은 [`/api/v1/openapi.json`]({{CDN}}/api/v1/openapi.json). [Swagger](https://takasakiinfo.auroracaelum.com/api)에서 바로 볼 수 있습니다. |
 
 ### 조회 API
 
@@ -215,6 +218,13 @@
 ## 피드백
 
 틀린 정보나 빠진 정보를 발견하면 [이슈]({{REPO}}/issues)로 알려 주세요.
+
+## 라이선스
+
+- **데이터**: [CC BY 4.0](LICENSE-DATA). `data/`, CSV·JSON 파일(`albums/`, `songs/`, `members/`, `concerts/`, `TakasakiInfo.json`), 그리고 이걸로 만든 내려받기 파일과 API에 적용됩니다. TakasakiInfo와 이 저장소 링크를 밝히면 복사, 수정, 재배포를 자유롭게 할 수 있고 상업적으로 써도 됩니다.
+  - 표기 예: `Data: TakasakiInfo (https://github.com/AuroraCaelum/TakasakiInfo), CC BY 4.0`
+- **코드**: [MIT](LICENSE). `automation/`, `infra/`, `tools/`에 적용됩니다.
+- 라이선스는 이 프로젝트가 만든 것에만 적용됩니다. 데이터의 선택과 구성, 한국어 번역, 설명(note), 코드가 그 대상입니다. 곡, 가사, 캐릭터, 이름, 로고에 대한 권리는 주지 않습니다. 그 권리는 아래 권리자에게 있습니다.
 
 ## Disclaimer
 
